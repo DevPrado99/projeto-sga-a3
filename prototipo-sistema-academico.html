@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SGA · Sistema de Gerenciamento Acadêmico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F3EC;
+    --surface:#FFFFFF;
+    --ink:#1F2D50;
+    --ink-soft:#4C5A80;
+    --ink-faint:#8891AC;
+    --garnet:#8C2F39;
+    --garnet-dark:#6E1F28;
+    --gold:#B0842A;
+    --line:#DFD8C6;
+    --line-dark:#31406B;
+    --green:#3F6B4A;
+    --green-bg:#E7EEE7;
+    --red:#A23B3B;
+    --red-bg:#F3E5E3;
+    --amber-bg:#F5EBD6;
+    --shadow: 0 1px 2px rgba(31,45,80,.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'IBM Plex Sans', -apple-system, sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.serif{ font-family:'Source Serif 4', Georgia, serif; }
+  button{ font-family:inherit; cursor:pointer; }
+  input, select{ font-family:inherit; }
+  a{ color:inherit; }
+  ::selection{ background:var(--gold); color:#fff; }
+
+  /* ---------- LOGIN ---------- */
+  #login-screen{
+    min-height:100vh;
+    display:grid;
+    grid-template-columns: 1.05fr 1fr;
+  }
+  @media (max-width:820px){
+    #login-screen{ grid-template-columns: 1fr; }
+    .login-hero{ display:none; }
+  }
+  .login-hero{
+    background:
+      radial-gradient(circle at 18% 12%, rgba(176,132,42,.18), transparent 45%),
+      linear-gradient(160deg, var(--ink) 0%, #16213D 100%);
+    color:#EFE9DA;
+    padding:64px 56px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    position:relative;
+    overflow:hidden;
+  }
+  .login-hero::after{
+    content:"";
+    position:absolute; right:-120px; bottom:-120px;
+    width:340px; height:340px; border-radius:50%;
+    border:1px solid rgba(239,233,218,.15);
+  }
+  .login-hero::before{
+    content:"";
+    position:absolute; right:-40px; bottom:-40px;
+    width:340px; height:340px; border-radius:50%;
+    border:1px solid rgba(239,233,218,.08);
+  }
+  .brand-mark{ display:flex; align-items:center; gap:12px; }
+  .brand-seal{
+    width:40px;height:40px;border-radius:50%;
+    background:var(--garnet); color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Source Serif 4',serif; font-weight:700; font-size:17px;
+    border:1px solid rgba(255,255,255,.25);
+  }
+  .brand-name{ letter-spacing:.02em; font-weight:600; font-size:15px; color:#D9CFB3; }
+  .hero-headline{
+    font-size:clamp(32px,4.2vw,48px);
+    line-height:1.12;
+    font-weight:600;
+    max-width:9.5em;
+    margin:48px 0 18px;
+  }
+  .hero-sub{ color:#B9C0D6; font-size:15.5px; line-height:1.6; max-width:34em; }
+  .hero-foot{ display:flex; gap:28px; color:#8C96B8; font-size:13px; border-top:1px solid rgba(239,233,218,.15); padding-top:18px; }
+  .hero-foot strong{ color:#EFE9DA; display:block; font-family:'Source Serif 4',serif; font-size:20px; font-weight:600; }
+
+  .login-panel{
+    display:flex; align-items:center; justify-content:center;
+    padding:32px;
+  }
+  .login-card{ width:100%; max-width:380px; }
+  .login-card h1{ font-size:26px; margin:0 0 6px; font-weight:600; }
+  .login-card p.muted{ color:var(--ink-soft); font-size:14px; margin:0 0 30px; }
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-size:13px; color:var(--ink-soft); margin-bottom:6px; font-weight:500; }
+  .field input{
+    width:100%; padding:11px 13px; border:1px solid var(--line);
+    border-radius:3px; font-size:14.5px; background:var(--surface); color:var(--ink);
+  }
+  .field input:focus{ outline:2px solid var(--gold); outline-offset:0; border-color:var(--gold); }
+  .btn-primary{
+    width:100%; padding:12px; background:var(--ink); color:#EFE9DA;
+    border:none; border-radius:3px; font-size:14.5px; font-weight:600; letter-spacing:.01em;
+    transition:background .15s;
+  }
+  .btn-primary:hover{ background:var(--line-dark); }
+  .login-error{
+    background:var(--red-bg); color:var(--red); border:1px solid #E3C6C1;
+    padding:9px 12px; border-radius:3px; font-size:13px; margin-bottom:16px; display:none;
+  }
+  .quick-login{ margin-top:26px; padding-top:22px; border-top:1px solid var(--line); }
+  .quick-login p{ font-size:12.5px; color:var(--ink-faint); margin:0 0 10px; }
+  .quick-row{ display:flex; gap:8px; }
+  .quick-btn{
+    flex:1; background:var(--surface); border:1px solid var(--line); border-radius:3px;
+    padding:9px 6px; font-size:12.5px; font-weight:600; color:var(--ink-soft);
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    transition:border-color .15s, color .15s;
+  }
+  .quick-btn:hover{ border-color:var(--garnet); color:var(--garnet); }
+  .quick-dot{ width:8px;height:8px;border-radius:50%; }
+
+  /* ---------- APP SHELL ---------- */
+  #app-screen{ display:none; min-height:100vh; }
+  .shell{ display:grid; grid-template-columns:230px 1fr; min-height:100vh; }
+  @media (max-width:880px){ .shell{ grid-template-columns:1fr; } .sidebar{ display:none; } .sidebar.open{ display:block; position:fixed; z-index:40; height:100vh; } }
+
+  .sidebar{
+    background:var(--ink); color:#CDD4E8;
+    padding:22px 18px; display:flex; flex-direction:column; justify-content:space-between;
+  }
+  .sb-top .brand-mark{ margin-bottom:30px; }
+  .sb-user{
+    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08);
+    border-radius:4px; padding:12px 13px; margin-bottom:22px;
+  }
+  .sb-user .name{ font-weight:600; font-size:14px; color:#EFE9DA; }
+  .sb-user .role{ font-size:11.5px; color:var(--gold); letter-spacing:.02em; margin-top:2px; }
+  nav.sb-nav{ display:flex; flex-direction:column; gap:2px; }
+  .nav-item{
+    display:flex; align-items:center; gap:10px;
+    padding:9px 10px; border-radius:3px; font-size:13.8px; color:#B7C0DD;
+    border:1px solid transparent; text-align:left; background:none;
+  }
+  .nav-item svg{ width:16px;height:16px; opacity:.85; flex-shrink:0; }
+  .nav-item:hover{ background:rgba(255,255,255,.06); color:#fff; }
+  .nav-item.active{ background:rgba(255,255,255,.09); color:#fff; border-color:rgba(255,255,255,.1); }
+  .nav-item.active::before{ content:""; }
+  .sb-logout{
+    background:none; border:1px solid rgba(255,255,255,.14); color:#B7C0DD;
+    padding:9px 10px; border-radius:3px; font-size:13px; text-align:left;
+  }
+  .sb-logout:hover{ border-color:var(--garnet); color:#fff; }
+
+  .main{ padding:26px 34px 60px; max-width:1180px; }
+  @media (max-width:600px){ .main{ padding:18px 16px 40px; } }
+  .topbar{ display:flex; align-items:center; justify-content:space-between; margin-bottom:26px; }
+  .topbar .hamburger{ display:none; background:none; border:1px solid var(--line); border-radius:3px; padding:7px 9px; }
+  @media (max-width:880px){ .topbar .hamburger{ display:inline-flex; } }
+  .page-title{ font-size:24px; font-weight:600; margin:0; }
+  .page-sub{ color:var(--ink-soft); font-size:13.8px; margin:4px 0 0; }
+
+  /* ---------- CARDS / STATS ---------- */
+  .stat-row{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:28px; }
+  @media (max-width:760px){ .stat-row{ grid-template-columns:repeat(2,1fr); } }
+  .stat-card{ background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:16px 18px; }
+  .stat-card .label{ font-size:12.5px; color:var(--ink-soft); margin-bottom:8px; }
+  .stat-card .value{ font-family:'Source Serif 4',serif; font-size:32px; font-weight:600; line-height:1; color:var(--ink); }
+  .stat-card .value small{ font-size:15px; color:var(--ink-faint); font-family:'IBM Plex Sans',sans-serif; font-weight:500; }
+
+  .panel{ background:var(--surface); border:1px solid var(--line); border-radius:4px; margin-bottom:22px; }
+  .panel-head{ display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--line); }
+  .panel-head h3{ margin:0; font-size:16px; font-weight:600; }
+  .panel-body{ padding:20px; }
+  .two-col{ display:grid; grid-template-columns:1.3fr 1fr; gap:18px; }
+  @media (max-width:900px){ .two-col{ grid-template-columns:1fr; } }
+
+  /* ---------- TABLE (estilo livro-razão) ---------- */
+  table{ width:100%; border-collapse:collapse; font-size:13.6px; }
+  thead th{
+    text-align:left; padding:9px 10px; color:var(--ink-soft); font-weight:600;
+    border-bottom:1.5px solid var(--ink); font-size:12.3px;
+  }
+  tbody td{ padding:10px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  tbody tr:hover{ background:#FBF9F3; }
+  .table-wrap{ overflow-x:auto; }
+  .cell-muted{ color:var(--ink-faint); font-size:12.5px; }
+  .pill{ display:inline-block; padding:3px 9px; border-radius:20px; font-size:11.5px; font-weight:600; }
+  .pill-green{ background:var(--green-bg); color:var(--green); }
+  .pill-red{ background:var(--red-bg); color:var(--red); }
+  .pill-amber{ background:var(--amber-bg); color:var(--gold); }
+  .row-actions{ display:flex; gap:6px; }
+  .icon-btn{
+    background:none; border:1px solid var(--line); border-radius:3px; width:28px; height:28px;
+    display:inline-flex; align-items:center; justify-content:center; color:var(--ink-soft);
+  }
+  .icon-btn:hover{ border-color:var(--garnet); color:var(--garnet); }
+  .icon-btn svg{ width:14px; height:14px; }
+
+  .btn{
+    padding:9px 16px; border-radius:3px; font-size:13.5px; font-weight:600; border:1px solid var(--line);
+    background:var(--surface); color:var(--ink);
+  }
+  .btn:hover{ border-color:var(--ink); }
+  .btn-dark{ background:var(--ink); color:#EFE9DA; border-color:var(--ink); }
+  .btn-dark:hover{ background:var(--line-dark); }
+  .btn-garnet{ background:var(--garnet); color:#fff; border-color:var(--garnet); }
+  .btn-garnet:hover{ background:var(--garnet-dark); }
+  .btn-sm{ padding:6px 11px; font-size:12.5px; }
+
+  .toolbar{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+  .search-input{ flex:1; min-width:180px; padding:9px 12px; border:1px solid var(--line); border-radius:3px; font-size:13.5px; }
+  select.search-input{ flex:0 0 170px; }
+
+  /* ---------- MODAL ---------- */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(20,26,46,.45); display:none;
+    align-items:center; justify-content:center; z-index:50; padding:20px;
+  }
+  .modal-backdrop.open{ display:flex; }
+  .modal{ background:var(--surface); border-radius:5px; width:100%; max-width:460px; max-height:88vh; overflow-y:auto; }
+  .modal-head{ display:flex; justify-content:space-between; align-items:center; padding:18px 22px; border-bottom:1px solid var(--line); }
+  .modal-head h3{ margin:0; font-size:17px; }
+  .modal-close{ background:none; border:none; font-size:20px; color:var(--ink-faint); line-height:1; }
+  .modal-body{ padding:20px 22px; }
+  .modal-foot{ padding:16px 22px; border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:10px; }
+  .form-grid{ display:grid; gap:14px; }
+  .form-grid .field input, .form-grid .field select{ width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:3px; font-size:14px; }
+
+  /* ---------- CHARTS (SVG feito à mão) ---------- */
+  .donut-wrap{ display:flex; align-items:center; gap:22px; }
+  .donut-legend{ display:flex; flex-direction:column; gap:10px; font-size:13px; }
+  .legend-row{ display:flex; align-items:center; gap:8px; }
+  .legend-dot{ width:10px; height:10px; border-radius:2px; flex-shrink:0; }
+  .bar-chart{ display:flex; align-items:flex-end; gap:10px; height:150px; padding-top:10px; }
+  .bar-col{ flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .bar-shape{ width:100%; max-width:34px; background:var(--ink); border-radius:2px 2px 0 0; position:relative; }
+  .bar-col .bar-label{ font-size:11px; color:var(--ink-soft); text-align:center; }
+  .bar-col .bar-value{ font-size:11.5px; font-weight:600; color:var(--ink); }
+  .mini-bar-track{ background:var(--line); border-radius:20px; height:6px; width:100%; overflow:hidden; }
+  .mini-bar-fill{ height:100%; border-radius:20px; }
+
+  .empty-state{ text-align:center; padding:40px 20px; color:var(--ink-faint); }
+  .empty-state .glyph{ font-family:'Source Serif 4',serif; font-size:30px; color:var(--line-dark); margin-bottom:8px; }
+
+  .toast{
+    position:fixed; bottom:22px; right:22px; background:var(--ink); color:#EFE9DA;
+    padding:12px 18px; border-radius:4px; font-size:13.5px; box-shadow:0 6px 20px rgba(0,0,0,.25);
+    z-index:60; opacity:0; transform:translateY(8px); transition:opacity .2s, transform .2s; pointer-events:none;
+  }
+  .toast.show{ opacity:1; transform:translateY(0); }
+  .toast.err{ background:var(--garnet); }
+
+  .grade-input{ width:56px; padding:6px 7px; border:1px solid var(--line); border-radius:3px; font-size:13px; text-align:center; }
+  .media-badge{ font-family:'Source Serif 4',serif; font-weight:700; font-size:16px; }
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="login-screen">
+  <div class="login-hero">
+    <div>
+      <div class="brand-mark">
+        <div class="brand-seal">SA</div>
+        <div class="brand-name">SISTEMA ACADÊMICO</div>
+      </div>
+      <h1 class="hero-headline">Cada nota, presença e disciplina, em um único caderno digital.</h1>
+      <p class="hero-sub">Protótipo funcional para gestão de alunos, professores, turmas, notas e frequência — com painéis dedicados para Administração, Corpo Docente e Corpo Discente.</p>
+    </div>
+    <div class="hero-foot">
+      <div><strong id="hero-count-alunos">–</strong>alunos</div>
+      <div><strong id="hero-count-profs">–</strong>professores</div>
+      <div><strong id="hero-count-disc">–</strong>disciplinas</div>
+      <div><strong id="hero-count-turmas">–</strong>turmas</div>
+    </div>
+  </div>
+
+  <div class="login-panel">
+    <div class="login-card">
+      <h1>Acessar o sistema</h1>
+      <p class="muted">Informe suas credenciais para entrar.</p>
+      <div class="login-error" id="login-error">E-mail ou senha inválidos.</div>
+      <form id="login-form">
+        <div class="field">
+          <label for="login-email">E-mail</label>
+          <input id="login-email" type="email" placeholder="seu.email@sga.edu" required>
+        </div>
+        <div class="field">
+          <label for="login-senha">Senha</label>
+          <input id="login-senha" type="password" placeholder="••••••••" required>
+        </div>
+        <button class="btn-primary" type="submit">Entrar</button>
+      </form>
+      <div class="quick-login">
+        <p>Acesso rápido de demonstração — escolha um perfil:</p>
+        <div class="quick-row">
+          <button class="quick-btn" onclick="quickLogin('admin')"><span class="quick-dot" style="background:#8C2F39"></span>Administrador</button>
+          <button class="quick-btn" onclick="quickLogin('professor')"><span class="quick-dot" style="background:#B0842A"></span>Professor</button>
+          <button class="quick-btn" onclick="quickLogin('aluno')"><span class="quick-dot" style="background:#3F6B4A"></span>Aluno</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="app-screen">
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sb-top">
+        <div class="brand-mark"><div class="brand-seal">SA</div><div class="brand-name">SISTEMA ACADÊMICO</div></div>
+        <div class="sb-user">
+          <div class="name" id="sb-user-name">–</div>
+          <div class="role" id="sb-user-role">–</div>
+        </div>
+        <nav class="sb-nav" id="sb-nav"></nav>
+      </div>
+      <button class="sb-logout" onclick="logout()">Sair</button>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+        <div>
+          <h1 class="page-title" id="page-title">Painel</h1>
+          <p class="page-sub" id="page-sub"></p>
+        </div>
+        <div></div>
+      </div>
+      <div id="view-root"></div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   SISTEMA DE GERENCIAMENTO ACADÊMICO — PROTÓTIPO
+   Persistência: localStorage · SPA sem framework
+   ========================================================= */
+
+const STORAGE_KEY = 'sga_prototipo_v1';
+const MEDIA_MINIMA = 6.0;
+const FREQ_MINIMA = 75;
+
+function uid(prefix){ return prefix + '_' + Math.random().toString(36).slice(2,9); }
+
+/* ---------- SEED DATA ---------- */
+function seedData(){
+  const usuarios = [
+    { id:'u_admin', nome:'Marisa Ferraz', email:'admin@sga.edu', senha:'admin123', perfil:'admin' },
+    { id:'u_prof1', nome:'Ana Souza', email:'ana.souza@sga.edu', senha:'senha123', perfil:'professor' },
+    { id:'u_prof2', nome:'Carlos Lima', email:'carlos.lima@sga.edu', senha:'senha123', perfil:'professor' },
+    { id:'u_al1', nome:'Beatriz Amaral', email:'beatriz.amaral@sga.edu', senha:'aluno123', perfil:'aluno' },
+    { id:'u_al2', nome:'Diego Ramos', email:'diego.ramos@sga.edu', senha:'aluno123', perfil:'aluno' },
+    { id:'u_al3', nome:'Fernanda Costa', email:'fernanda.costa@sga.edu', senha:'aluno123', perfil:'aluno' },
+    { id:'u_al4', nome:'Gustavo Pires', email:'gustavo.pires@sga.edu', senha:'aluno123', perfil:'aluno' },
+    { id:'u_al5', nome:'Helena Duarte', email:'helena.duarte@sga.edu', senha:'aluno123', perfil:'aluno' },
+  ];
+  const professores = [
+    { id:'p1', usuarioId:'u_prof1', area:'Matemática', status:'ativo' },
+    { id:'p2', usuarioId:'u_prof2', area:'Ciências Humanas', status:'ativo' },
+  ];
+  const alunos = [
+    { id:'a1', usuarioId:'u_al1', matricula:'2026001', dataNascimento:'2009-03-14', status:'ativo' },
+    { id:'a2', usuarioId:'u_al2', matricula:'2026002', dataNascimento:'2008-11-02', status:'ativo' },
+    { id:'a3', usuarioId:'u_al3', matricula:'2026003', dataNascimento:'2009-07-21', status:'ativo' },
+    { id:'a4', usuarioId:'u_al4', matricula:'2026004', dataNascimento:'2008-05-30', status:'ativo' },
+    { id:'a5', usuarioId:'u_al5', matricula:'2026005', dataNascimento:'2009-01-09', status:'ativo' },
+  ];
+  const disciplinas = [
+    { id:'d1', nome:'Matemática', codigo:'MAT101', cargaHoraria:80, professorId:'p1' },
+    { id:'d2', nome:'História', codigo:'HIS101', cargaHoraria:60, professorId:'p2' },
+    { id:'d3', nome:'Física', codigo:'FIS101', cargaHoraria:80, professorId:'p1' },
+  ];
+  const turmas = [
+    { id:'t1', disciplinaId:'d1', professorId:'p1', periodo:'2026/1', alunoIds:['a1','a2','a3','a4'], aulasDadas:22 },
+    { id:'t2', disciplinaId:'d2', professorId:'p2', periodo:'2026/1', alunoIds:['a1','a3','a5'], aulasDadas:18 },
+    { id:'t3', disciplinaId:'d3', professorId:'p1', periodo:'2026/1', alunoIds:['a2','a4','a5'], aulasDadas:20 },
+  ];
+  // notas[turmaId][alunoId] = { N1, N2, N3 }
+  const notas = {
+    t1: { a1:{N1:8,N2:7.5,N3:9}, a2:{N1:5,N2:6,N3:5.5}, a3:{N1:9,N2:9.5,N3:10}, a4:{N1:4,N2:5,N3:4.5} },
+    t2: { a1:{N1:7,N2:8,N3:7.5}, a3:{N1:6,N2:6.5,N3:7}, a5:{N1:8.5,N2:9,N3:8} },
+    t3: { a2:{N1:6,N2:6,N3:6.5}, a4:{N1:9,N2:8.5,N3:9}, a5:{N1:5,N2:4.5,N3:5} },
+  };
+  // faltas[turmaId][alunoId] = número de faltas
+  const faltas = {
+    t1: { a1:1, a2:6, a3:0, a4:9 },
+    t2: { a1:2, a3:1, a5:0 },
+    t3: { a2:3, a4:1, a5:5 },
+  };
+  return { usuarios, professores, alunos, disciplinas, turmas, notas, faltas };
+}
+
+function loadState(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw){ try{ return JSON.parse(raw); }catch(e){ /* fallthrough */ } }
+  const seeded = seedData();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
+  return seeded;
+}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(DB)); }
+
+let DB = loadState();
+let SESSION = null; // {usuarioId}
+let VIEW = 'dashboard';
+let VIEW_PARAMS = {};
+
+/* ---------- HELPERS DE DOMÍNIO ---------- */
+function getUsuario(id){ return DB.usuarios.find(u=>u.id===id); }
+function getProfessor(id){ return DB.professores.find(p=>p.id===id); }
+function getAluno(id){ return DB.alunos.find(a=>a.id===id); }
+function getDisciplina(id){ return DB.disciplinas.find(d=>d.id===id); }
+function getTurma(id){ return DB.turmas.find(t=>t.id===id); }
+function profNome(profId){ const p=getProfessor(profId); return p ? getUsuario(p.usuarioId).nome : '—'; }
+function alunoNome(alId){ const a=getAluno(alId); return a ? getUsuario(a.usuarioId).nome : '—'; }
+
+function mediaAluno(turmaId, alunoId){
+  const notasAluno = (DB.notas[turmaId]||{})[alunoId];
+  if(!notasAluno) return null;
+  const vals = Object.values(notasAluno).filter(v=>v!==null && v!==undefined && v!=='');
+  if(!vals.length) return null;
+  const soma = vals.reduce((s,v)=>s+Number(v),0);
+  return soma/vals.length;
+}
+function freqAluno(turmaId, alunoId){
+  const turma = getTurma(turmaId);
+  const aulas = turma.aulasDadas || 0;
+  if(!aulas) return null;
+  const f = (DB.faltas[turmaId]||{})[alunoId] || 0;
+  return Math.max(0, ((aulas - f)/aulas)*100);
+}
+function situacaoAluno(turmaId, alunoId){
+  const media = mediaAluno(turmaId, alunoId);
+  const freq = freqAluno(turmaId, alunoId);
+  if(media===null || freq===null) return { label:'Pendente', tone:'amber' };
+  if(freq < FREQ_MINIMA) return { label:'Reprovado (falta)', tone:'red' };
+  if(media < MEDIA_MINIMA) return { label:'Reprovado (nota)', tone:'red' };
+  return { label:'Aprovado', tone:'green' };
+}
+
+function currentUser(){ return SESSION ? getUsuario(SESSION.usuarioId) : null; }
+function currentProfessorRecord(){ const u=currentUser(); return DB.professores.find(p=>p.usuarioId===u.id); }
+function currentAlunoRecord(){ const u=currentUser(); return DB.alunos.find(a=>a.usuarioId===u.id); }
+
+/* ---------- LOGIN / SESSÃO ---------- */
+function refreshHeroCounts(){
+  document.getElementById('hero-count-alunos').textContent = DB.alunos.length;
+  document.getElementById('hero-count-profs').textContent = DB.professores.length;
+  document.getElementById('hero-count-disc').textContent = DB.disciplinas.length;
+  document.getElementById('hero-count-turmas').textContent = DB.turmas.length;
+}
+refreshHeroCounts();
+
+document.getElementById('login-form').addEventListener('submit', function(e){
+  e.preventDefault();
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const senha = document.getElementById('login-senha').value;
+  const user = DB.usuarios.find(u => u.email.toLowerCase()===email && u.senha===senha);
+  const errEl = document.getElementById('login-error');
+  if(!user){ errEl.style.display='block'; return; }
+  errEl.style.display='none';
+  doLogin(user.id);
+});
+function quickLogin(perfil){
+  const user = DB.usuarios.find(u=>u.perfil===perfil);
+  document.getElementById('login-email').value = user.email;
+  document.getElementById('login-senha').value = user.senha;
+  doLogin(user.id);
+}
+function doLogin(usuarioId){
+  SESSION = { usuarioId };
+  VIEW = 'dashboard'; VIEW_PARAMS = {};
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app-screen').style.display='block';
+  renderShell();
+  renderView();
+}
+function logout(){
+  SESSION = null;
+  document.getElementById('app-screen').style.display='none';
+  document.getElementById('login-screen').style.display='grid';
+  document.getElementById('login-form').reset();
+  refreshHeroCounts();
+}
+function toggleSidebar(){ document.getElementById('sidebar').classList.toggle('open'); }
+
+/* ---------- NAV ---------- */
+const NAV_ICON = {
+  dashboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
+  alunos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg>',
+  professores:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8M12 17v4"/></svg>',
+  disciplinas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4.5Z"/><path d="M8 3v18"/></svg>',
+  turmas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14"/></svg>',
+  notas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 3v4M15 3v4"/><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 13h3M8 17h6"/></svg>',
+  frequencia:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 3.2"/></svg>',
+};
+function navConfig(perfil){
+  if(perfil==='admin') return [
+    ['dashboard','Dashboard'],['alunos','Alunos'],['professores','Professores'],['disciplinas','Disciplinas'],['turmas','Turmas']
+  ];
+  if(perfil==='professor') return [
+    ['dashboard','Dashboard'],['turmas','Minhas Turmas'],['notas','Lançar Notas'],['frequencia','Lançar Frequência']
+  ];
+  return [ ['dashboard','Dashboard'], ['disciplinas','Minhas Disciplinas'] ]; // aluno
+}
+const PERFIL_LABEL = { admin:'Administrador', professor:'Professor', aluno:'Aluno' };
+
+function renderShell(){
+  const u = currentUser();
+  document.getElementById('sb-user-name').textContent = u.nome;
+  document.getElementById('sb-user-role').textContent = PERFIL_LABEL[u.perfil];
+  const nav = navConfig(u.perfil);
+  document.getElementById('sb-nav').innerHTML = nav.map(([key,label])=>`
+    <button class="nav-item ${VIEW===key?'active':''}" onclick="go('${key}')">${NAV_ICON[key]||''}<span>${label}</span></button>
+  `).join('');
+}
+function go(view, params){
+  VIEW = view; VIEW_PARAMS = params||{};
+  document.getElementById('sidebar').classList.remove('open');
+  renderShell();
+  renderView();
+}
+
+/* ---------- TOAST ---------- */
+function toast(msg, isErr){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.toggle('err', !!isErr);
+  t.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+
+/* ---------- ROTEAMENTO DE VIEWS ---------- */
+function renderView(){
+  const u = currentUser();
+  const root = document.getElementById('view-root');
+  const titles = {
+    dashboard:['Painel', 'Visão geral do período letivo atual'],
+    alunos:[u.perfil==='admin'?'Alunos':'Minhas Disciplinas', u.perfil==='admin'?'Cadastro e consulta de alunos':'Notas, frequência e situação por disciplina'],
+    professores:['Professores','Cadastro e consulta do corpo docente'],
+    disciplinas:[u.perfil==='aluno'?'Minhas Disciplinas':'Disciplinas', u.perfil==='aluno'?'Notas, frequência e situação':'Grade de disciplinas ofertadas'],
+    turmas:[u.perfil==='professor'?'Minhas Turmas':'Turmas', u.perfil==='professor'?'Turmas sob sua responsabilidade':'Vínculo entre disciplina, professor e alunos'],
+    notas:['Lançar Notas','Selecione uma turma para lançar avaliações'],
+    frequencia:['Lançar Frequência','Selecione uma turma para registrar faltas'],
+  };
+  document.getElementById('page-title').textContent = titles[VIEW][0];
+  document.getElementById('page-sub').textContent = titles[VIEW][1];
+
+  if(VIEW==='dashboard') root.innerHTML = u.perfil==='admin' ? viewDashboardAdmin() : u.perfil==='professor' ? viewDashboardProfessor() : viewDashboardAluno();
+  else if(VIEW==='alunos' && u.perfil==='admin') root.innerHTML = viewAlunos();
+  else if(VIEW==='professores') root.innerHTML = viewProfessores();
+  else if(VIEW==='disciplinas' && u.perfil!=='aluno') root.innerHTML = viewDisciplinas();
+  else if(VIEW==='disciplinas' && u.perfil==='aluno') root.innerHTML = viewMinhasDisciplinas();
+  else if(VIEW==='turmas' && u.perfil==='admin') root.innerHTML = viewTurmasAdmin();
+  else if(VIEW==='turmas' && u.perfil==='professor') root.innerHTML = viewTurmasProfessor();
+  else if(VIEW==='notas') root.innerHTML = viewLancamento('notas');
+  else if(VIEW==='frequencia') root.innerHTML = viewLancamento('frequencia');
+  else root.innerHTML = '<div class="empty-state"><div class="glyph">·</div>Nada por aqui ainda.</div>';
+}
+
+/* ================= DASHBOARD — ADMIN ================= */
+function viewDashboardAdmin(){
+  // aprovação / reprovação geral
+  let aprov=0, reprov=0, pend=0;
+  DB.turmas.forEach(t=>{
+    t.alunoIds.forEach(alId=>{
+      const s = situacaoAluno(t.id, alId);
+      if(s.tone==='green') aprov++;
+      else if(s.tone==='red') reprov++;
+      else pend++;
+    });
+  });
+  const total = aprov+reprov+pend || 1;
+  const pAprov = Math.round((aprov/total)*100);
+  const pReprov = Math.round((reprov/total)*100);
+  const pPend = 100-pAprov-pReprov;
+
+  const alunosPorTurma = DB.turmas.map(t=>({ label:getDisciplina(t.disciplinaId).nome, val:t.alunoIds.length }));
+  const maxAl = Math.max(...alunosPorTurma.map(x=>x.val),1);
+
+  return `
+    <div class="stat-row">
+      ${statCard('Total de Alunos', DB.alunos.length)}
+      ${statCard('Total de Professores', DB.professores.length)}
+      ${statCard('Disciplinas', DB.disciplinas.length)}
+      ${statCard('Turmas Ativas', DB.turmas.length)}
+    </div>
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-head"><h3>Alunos por turma</h3></div>
+        <div class="panel-body">
+          <div class="bar-chart">
+            ${alunosPorTurma.map(x=>`
+              <div class="bar-col">
+                <span class="bar-value">${x.val}</span>
+                <div class="bar-shape" style="height:${(x.val/maxAl)*100}px; background:var(--ink);"></div>
+                <span class="bar-label">${x.label}</span>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Aprovação × Reprovação</h3></div>
+        <div class="panel-body">
+          <div class="donut-wrap">
+            ${donutSVG([{v:pAprov,c:'#3F6B4A'},{v:pReprov,c:'#A23B3B'},{v:pPend,c:'#B0842A'}])}
+            <div class="donut-legend">
+              <div class="legend-row"><span class="legend-dot" style="background:#3F6B4A"></span>Aprovados — ${pAprov}%</div>
+              <div class="legend-row"><span class="legend-dot" style="background:#A23B3B"></span>Reprovados — ${pReprov}%</div>
+              <div class="legend-row"><span class="legend-dot" style="background:#B0842A"></span>Pendentes — ${pPend}%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Turmas do período</h3></div>
+      <div class="panel-body table-wrap">
+        <table>
+          <thead><tr><th>Disciplina</th><th>Professor</th><th>Período</th><th>Alunos</th><th>Aulas dadas</th></tr></thead>
+          <tbody>
+            ${DB.turmas.map(t=>`
+              <tr>
+                <td>${getDisciplina(t.disciplinaId).nome}</td>
+                <td>${profNome(t.professorId)}</td>
+                <td>${t.periodo}</td>
+                <td>${t.alunoIds.length}</td>
+                <td>${t.aulasDadas}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+function statCard(label, value, sub){
+  return `<div class="stat-card"><div class="label">${label}</div><div class="value">${value}${sub?` <small>${sub}</small>`:''}</div></div>`;
+}
+function donutSVG(segments){
+  const r=42, cx=54, cy=54, circ=2*Math.PI*r;
+  let offset=0;
+  const paths = segments.filter(s=>s.v>0).map(s=>{
+    const len = (s.v/100)*circ;
+    const el = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.c}" stroke-width="14" stroke-dasharray="${len} ${circ-len}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})"/>`;
+    offset += len;
+    return el;
+  }).join('');
+  return `<svg width="108" height="108" viewBox="0 0 108 108">${paths}<circle cx="${cx}" cy="${cy}" r="${r-14}" fill="var(--surface)"/></svg>`;
+}
+
+/* ================= DASHBOARD — PROFESSOR ================= */
+function viewDashboardProfessor(){
+  const prof = currentProfessorRecord();
+  const turmas = DB.turmas.filter(t=>t.professorId===prof.id);
+  const totalAlunos = new Set(turmas.flatMap(t=>t.alunoIds)).size;
+  let somaMedias=0, qtd=0, pendencias=0;
+  turmas.forEach(t=>t.alunoIds.forEach(alId=>{
+    const m = mediaAluno(t.id, alId);
+    if(m!==null){ somaMedias+=m; qtd++; } else pendencias++;
+  }));
+  const mediaGeral = qtd ? (somaMedias/qtd).toFixed(1) : '—';
+
+  return `
+    <div class="stat-row">
+      ${statCard('Minhas Turmas', turmas.length)}
+      ${statCard('Alunos sob responsabilidade', totalAlunos)}
+      ${statCard('Média geral', mediaGeral)}
+      ${statCard('Lançamentos pendentes', pendencias)}
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Resumo das turmas</h3></div>
+      <div class="panel-body table-wrap">
+        <table>
+          <thead><tr><th>Disciplina</th><th>Período</th><th>Alunos</th><th>Aulas dadas</th><th></th></tr></thead>
+          <tbody>
+            ${turmas.map(t=>`
+              <tr>
+                <td>${getDisciplina(t.disciplinaId).nome}</td>
+                <td>${t.periodo}</td>
+                <td>${t.alunoIds.length}</td>
+                <td>${t.aulasDadas}</td>
+                <td><button class="btn btn-sm" onclick="go('notas',{turmaId:'${t.id}'})">Lançar notas</button></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+/* ================= DASHBOARD — ALUNO ================= */
+function viewDashboardAluno(){
+  const al = currentAlunoRecord();
+  const turmas = DB.turmas.filter(t=>t.alunoIds.includes(al.id));
+  return `
+    <div class="stat-row">
+      ${statCard('Disciplinas', turmas.length)}
+      ${statCard('Aprovado em', turmas.filter(t=>situacaoAluno(t.id,al.id).tone==='green').length)}
+      ${statCard('Em atenção', turmas.filter(t=>situacaoAluno(t.id,al.id).tone==='red').length)}
+      ${statCard('Pendentes', turmas.filter(t=>situacaoAluno(t.id,al.id).tone==='amber').length)}
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Meu desempenho</h3></div>
+      <div class="panel-body">
+        ${turmas.map(t=>{
+          const media = mediaAluno(t.id, al.id);
+          const freq = freqAluno(t.id, al.id);
+          const sit = situacaoAluno(t.id, al.id);
+          return `
+          <div style="padding:14px 0; border-bottom:1px solid var(--line);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong>${getDisciplina(t.disciplinaId).nome}</strong>
+              <span class="pill pill-${sit.tone}">${sit.label}</span>
+            </div>
+            <div style="display:flex; gap:24px; flex-wrap:wrap;">
+              <div style="min-width:160px;">
+                <div class="cell-muted">Média: ${media!==null?media.toFixed(1):'—'}</div>
+                <div class="mini-bar-track"><div class="mini-bar-fill" style="width:${media?Math.min(media*10,100):0}%; background:var(--garnet);"></div></div>
+              </div>
+              <div style="min-width:160px;">
+                <div class="cell-muted">Frequência: ${freq!==null?freq.toFixed(0)+'%':'—'}</div>
+                <div class="mini-bar-track"><div class="mini-bar-fill" style="width:${freq||0}%; background:var(--green);"></div></div>
+              </div>
+            </div>
+          </div>`;
+        }).join('') || emptyState('Nenhuma disciplina matriculada ainda.')}
+      </div>
+    </div>
+  `;
+}
+function emptyState(msg){ return `<div class="empty-state"><div class="glyph">·</div>${msg}</div>`; }
+
+/* ================= ALUNOS (Admin) ================= */
+function viewAlunos(){
+  const rows = DB.alunos.map(a=>{
+    const u = getUsuario(a.usuarioId);
+    return `<tr>
+      <td><strong>${u.nome}</strong><div class="cell-muted">${u.email}</div></td>
+      <td>${a.matricula}</td>
+      <td>${a.dataNascimento}</td>
+      <td><span class="pill pill-${a.status==='ativo'?'green':'red'}">${a.status}</span></td>
+      <td><div class="row-actions">
+        ${iconBtnEdit(`openAlunoForm('${a.id}')`)}
+        ${iconBtnDelete(`deleteAluno('${a.id}')`)}
+      </div></td>
+    </tr>`;
+  }).join('');
+  return `
+    <div class="toolbar">
+      <input class="search-input" placeholder="Buscar aluno por nome ou matrícula…" oninput="filterTable(this,'tbl-alunos')">
+      <button class="btn btn-dark" onclick="openAlunoForm()">+ Novo aluno</button>
+    </div>
+    <div class="panel">
+      <div class="panel-body table-wrap">
+        <table id="tbl-alunos">
+          <thead><tr><th>Nome</th><th>Matrícula</th><th>Nascimento</th><th>Status</th><th></th></tr></thead>
+          <tbody>${rows || `<tr><td colspan="5">${emptyState('Nenhum aluno cadastrado.')}</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+function iconBtnEdit(fn){ return `<button class="icon-btn" onclick="${fn}" title="Editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/></svg></button>`; }
+function iconBtnDelete(fn){ return `<button class="icon-btn" onclick="${fn}" title="Excluir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 7h14M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m1 0-1 13a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1L7 7"/></svg></button>`; }
+function filterTable(input, tableId){
+  const q = input.value.toLowerCase();
+  document.querySelectorAll(`#${tableId} tbody tr`).forEach(tr=>{
+    tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+function openAlunoForm(id){
+  const editing = !!id;
+  const a = editing ? getAluno(id) : null;
+  const u = editing ? getUsuario(a.usuarioId) : null;
+  openModal(`${editing?'Editar':'Novo'} aluno`, `
+    <div class="form-grid">
+      <div class="field"><label>Nome completo</label><input id="f-nome" value="${u?u.nome:''}"></div>
+      <div class="field"><label>E-mail</label><input id="f-email" type="email" value="${u?u.email:''}"></div>
+      <div class="field"><label>Matrícula</label><input id="f-matricula" value="${a?a.matricula:''}"></div>
+      <div class="field"><label>Data de nascimento</label><input id="f-nasc" type="date" value="${a?a.dataNascimento:''}"></div>
+      <div class="field"><label>Status</label>
+        <select id="f-status">
+          <option value="ativo" ${a&&a.status==='ativo'?'selected':''}>Ativo</option>
+          <option value="inativo" ${a&&a.status==='inativo'?'selected':''}>Inativo</option>
+        </select>
+      </div>
+    </div>
+  `, ()=>saveAluno(id));
+}
+function saveAluno(id){
+  const nome = document.getElementById('f-nome').value.trim();
+  const email = document.getElementById('f-email').value.trim();
+  const matricula = document.getElementById('f-matricula').value.trim();
+  const nasc = document.getElementById('f-nasc').value;
+  const status = document.getElementById('f-status').value;
+  if(!nome || !email || !matricula){ toast('Preencha nome, e-mail e matrícula.', true); return; }
+  const dupEmail = DB.usuarios.find(u=>u.email.toLowerCase()===email.toLowerCase() && !(id && u.id===getAluno(id).usuarioId));
+  if(dupEmail){ toast('Já existe um usuário com este e-mail.', true); return; }
+  if(id){
+    const a = getAluno(id); const u = getUsuario(a.usuarioId);
+    u.nome=nome; u.email=email; a.matricula=matricula; a.dataNascimento=nasc; a.status=status;
+    toast('Aluno atualizado com sucesso.');
+  } else {
+    const uId = uid('u'); const aId = uid('a');
+    DB.usuarios.push({ id:uId, nome, email, senha:'aluno123', perfil:'aluno' });
+    DB.alunos.push({ id:aId, usuarioId:uId, matricula, dataNascimento:nasc, status });
+    toast('Aluno cadastrado com sucesso.');
+  }
+  saveState(); closeModal(); renderView();
+}
+function deleteAluno(id){
+  if(!confirm('Deseja realmente excluir este aluno? Ele também será removido das turmas.')) return;
+  const a = getAluno(id);
+  DB.alunos = DB.alunos.filter(x=>x.id!==id);
+  DB.usuarios = DB.usuarios.filter(u=>u.id!==a.usuarioId);
+  DB.turmas.forEach(t=>{ t.alunoIds = t.alunoIds.filter(x=>x!==id); });
+  saveState(); toast('Aluno excluído.'); renderView();
+}
+
+/* ================= PROFESSORES ================= */
+function viewProfessores(){
+  const isAdmin = currentUser().perfil==='admin';
+  const rows = DB.professores.map(p=>{
+    const u = getUsuario(p.usuarioId);
+    const nDisc = DB.disciplinas.filter(d=>d.professorId===p.id).length;
+    return `<tr>
+      <td><strong>${u.nome}</strong><div class="cell-muted">${u.email}</div></td>
+      <td>${p.area}</td>
+      <td>${nDisc} disciplina(s)</td>
+      <td><span class="pill pill-${p.status==='ativo'?'green':'red'}">${p.status}</span></td>
+      <td>${isAdmin?`<div class="row-actions">${iconBtnEdit(`openProfessorForm('${p.id}')`)}${iconBtnDelete(`deleteProfessor('${p.id}')`)}</div>`:''}</td>
+    </tr>`;
+  }).join('');
+  return `
+    <div class="toolbar">
+      <input class="search-input" placeholder="Buscar professor por nome ou área…" oninput="filterTable(this,'tbl-profs')">
+      ${isAdmin?`<button class="btn btn-dark" onclick="openProfessorForm()">+ Novo professor</button>`:''}
+    </div>
+    <div class="panel">
+      <div class="panel-body table-wrap">
+        <table id="tbl-profs">
+          <thead><tr><th>Nome</th><th>Área</th><th>Disciplinas</th><th>Status</th><th></th></tr></thead>
+          <tbody>${rows || `<tr><td colspan="5">${emptyState('Nenhum professor cadastrado.')}</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+function openProfessorForm(id){
+  const editing = !!id;
+  const p = editing ? getProfessor(id) : null;
+  const u = editing ? getUsuario(p.usuarioId) : null;
+  openModal(`${editing?'Editar':'Novo'} professor`, `
+    <div class="form-grid">
+      <div class="field"><label>Nome completo</label><input id="f-nome" value="${u?u.nome:''}"></div>
+      <div class="field"><label>E-mail</label><input id="f-email" type="email" value="${u?u.email:''}"></div>
+      <div class="field"><label>Área de atuação</label><input id="f-area" value="${p?p.area:''}"></div>
+      <div class="field"><label>Status</label>
+        <select id="f-status">
+          <option value="ativo" ${p&&p.status==='ativo'?'selected':''}>Ativo</option>
+          <option value="inativo" ${p&&p.status==='inativo'?'selected':''}>Inativo</option>
+        </select>
+      </div>
+    </div>
+  `, ()=>saveProfessor(id));
+}
+function saveProfessor(id){
+  const nome = document.getElementById('f-nome').value.trim();
+  const email = document.getElementById('f-email').value.trim();
+  const area = document.getElementById('f-area').value.trim();
+  const status = document.getElementById('f-status').value;
+  if(!nome || !email || !area){ toast('Preencha nome, e-mail e área.', true); return; }
+  const dupEmail = DB.usuarios.find(u=>u.email.toLowerCase()===email.toLowerCase() && !(id && u.id===getProfessor(id).usuarioId));
+  if(dupEmail){ toast('Já existe um usuário com este e-mail.', true); return; }
+  if(id){
+    const p = getProfessor(id); const u = getUsuario(p.usuarioId);
+    u.nome=nome; u.email=email; p.area=area; p.status=status;
+    toast('Professor atualizado com sucesso.');
+  } else {
+    const uId = uid('u'); const pId = uid('p');
+    DB.usuarios.push({ id:uId, nome, email, senha:'senha123', perfil:'professor' });
+    DB.professores.push({ id:pId, usuarioId:uId, area, status });
+    toast('Professor cadastrado com sucesso.');
+  }
+  saveState(); closeModal(); renderView();
+}
+function deleteProfessor(id){
+  const vinculado = DB.disciplinas.some(d=>d.professorId===id);
+  if(vinculado){ toast('Este professor é responsável por disciplinas. Reatribua-as antes de excluir.', true); return; }
+  if(!confirm('Deseja realmente excluir este professor?')) return;
+  const p = getProfessor(id);
+  DB.professores = DB.professores.filter(x=>x.id!==id);
+  DB.usuarios = DB.usuarios.filter(u=>u.id!==p.usuarioId);
+  saveState(); toast('Professor excluído.'); renderView();
+}
+
+/* ================= DISCIPLINAS (Admin/Professor) ================= */
+function viewDisciplinas(){
+  const isAdmin = currentUser().perfil==='admin';
+  const rows = DB.disciplinas.map(d=>`
+    <tr>
+      <td><strong>${d.nome}</strong></td>
+      <td>${d.codigo}</td>
+      <td>${d.cargaHoraria}h</td>
+      <td>${profNome(d.professorId)}</td>
+      <td>${isAdmin?`<div class="row-actions">${iconBtnEdit(`openDisciplinaForm('${d.id}')`)}${iconBtnDelete(`deleteDisciplina('${d.id}')`)}</div>`:''}</td>
+    </tr>`).join('');
+  return `
+    <div class="toolbar">
+      <input class="search-input" placeholder="Buscar disciplina por nome ou código…" oninput="filterTable(this,'tbl-disc')">
+      ${isAdmin?`<button class="btn btn-dark" onclick="openDisciplinaForm()">+ Nova disciplina</button>`:''}
+    </div>
+    <div class="panel">
+      <div class="panel-body table-wrap">
+        <table id="tbl-disc">
+          <thead><tr><th>Disciplina</th><th>Código</th><th>Carga horária</th><th>Professor</th><th></th></tr></thead>
+          <tbody>${rows || `<tr><td colspan="5">${emptyState('Nenhuma disciplina cadastrada.')}</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+function openDisciplinaForm(id){
+  const editing = !!id;
+  const d = editing ? getDisciplina(id) : null;
+  openModal(`${editing?'Editar':'Nova'} disciplina`, `
+    <div class="form-grid">
+      <div class="field"><label>Nome</label><input id="f-nome" value="${d?d.nome:''}"></div>
+      <div class="field"><label>Código</label><input id="f-codigo" value="${d?d.codigo:''}" placeholder="Ex: MAT101"></div>
+      <div class="field"><label>Carga horária (horas)</label><input id="f-carga" type="number" min="1" value="${d?d.cargaHoraria:''}"></div>
+      <div class="field"><label>Professor responsável</label>
+        <select id="f-prof">
+          ${DB.professores.map(p=>`<option value="${p.id}" ${d&&d.professorId===p.id?'selected':''}>${getUsuario(p.usuarioId).nome}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+  `, ()=>saveDisciplina(id));
+}
+function saveDisciplina(id){
+  const nome = document.getElementById('f-nome').value.trim();
+  const codigo = document.getElementById('f-codigo').value.trim().toUpperCase();
+  const carga = Number(document.getElementById('f-carga').value);
+  const professorId = document.getElementById('f-prof').value;
+  if(!nome || !codigo || !carga){ toast('Preencha todos os campos.', true); return; }
+  const dupCod = DB.disciplinas.find(d=>d.codigo===codigo && d.id!==id);
+  if(dupCod){ toast('Já existe uma disciplina com este código.', true); return; }
+  if(id){
+    const d = getDisciplina(id);
+    d.nome=nome; d.codigo=codigo; d.cargaHoraria=carga; d.professorId=professorId;
+    toast('Disciplina atualizada com sucesso.');
+  } else {
+    DB.disciplinas.push({ id:uid('d'), nome, codigo, cargaHoraria:carga, professorId });
+    toast('Disciplina cadastrada com sucesso.');
+  }
+  saveState(); closeModal(); renderView();
+}
+function deleteDisciplina(id){
+  const vinculada = DB.turmas.some(t=>t.disciplinaId===id);
+  if(vinculada){ toast('Existem turmas vinculadas a esta disciplina. Remova-as antes.', true); return; }
+  if(!confirm('Deseja realmente excluir esta disciplina?')) return;
+  DB.disciplinas = DB.disciplinas.filter(x=>x.id!==id);
+  saveState(); toast('Disciplina excluída.'); renderView();
+}
+
+/* ================= MINHAS DISCIPLINAS (Aluno) ================= */
+function viewMinhasDisciplinas(){
+  const al = currentAlunoRecord();
+  const turmas = DB.turmas.filter(t=>t.alunoIds.includes(al.id));
+  if(!turmas.length) return emptyState('Você ainda não está matriculado em nenhuma disciplina.');
+  return turmas.map(t=>{
+    const d = getDisciplina(t.disciplinaId);
+    const notasAluno = (DB.notas[t.id]||{})[al.id] || {};
+    const media = mediaAluno(t.id, al.id);
+    const freq = freqAluno(t.id, al.id);
+    const sit = situacaoAluno(t.id, al.id);
+    return `
+    <div class="panel">
+      <div class="panel-head">
+        <h3>${d.nome} <span class="cell-muted">· ${d.codigo}</span></h3>
+        <span class="pill pill-${sit.tone}">${sit.label}</span>
+      </div>
+      <div class="panel-body">
+        <div class="two-col">
+          <div>
+            <table>
+              <thead><tr><th>Avaliação</th><th>Nota</th></tr></thead>
+              <tbody>
+                ${['N1','N2','N3'].map(n=>`<tr><td>${n}</td><td>${notasAluno[n]!==undefined?notasAluno[n]:'—'}</td></tr>`).join('')}
+                <tr><td><strong>Média</strong></td><td><span class="media-badge">${media!==null?media.toFixed(1):'—'}</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <div class="cell-muted" style="margin-bottom:6px;">Professor: ${profNome(t.professorId)}</div>
+            <div class="cell-muted" style="margin-bottom:6px;">Carga horária: ${d.cargaHoraria}h · Aulas dadas: ${t.aulasDadas}</div>
+            <div class="cell-muted">Frequência: ${freq!==null?freq.toFixed(0)+'%':'—'}</div>
+            <div class="mini-bar-track" style="margin-top:6px;"><div class="mini-bar-fill" style="width:${freq||0}%; background:var(--green);"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ================= TURMAS (Admin) ================= */
+function viewTurmasAdmin(){
+  const rows = DB.turmas.map(t=>{
+    const d = getDisciplina(t.disciplinaId);
+    return `<tr>
+      <td><strong>${d.nome}</strong><div class="cell-muted">${d.codigo}</div></td>
+      <td>${profNome(t.professorId)}</td>
+      <td>${t.periodo}</td>
+      <td>${t.alunoIds.length} aluno(s)</td>
+      <td><div class="row-actions">
+        ${iconBtnEdit(`openTurmaForm('${t.id}')`)}
+        ${iconBtnDelete(`deleteTurma('${t.id}')`)}
+      </div></td>
+    </tr>`;
+  }).join('');
+  return `
+    <div class="toolbar">
+      <input class="search-input" placeholder="Buscar turma por disciplina…" oninput="filterTable(this,'tbl-turmas')">
+      <button class="btn btn-dark" onclick="openTurmaForm()">+ Nova turma</button>
+    </div>
+    <div class="panel">
+      <div class="panel-body table-wrap">
+        <table id="tbl-turmas">
+          <thead><tr><th>Disciplina</th><th>Professor</th><th>Período</th><th>Alunos</th><th></th></tr></thead>
+          <tbody>${rows || `<tr><td colspan="5">${emptyState('Nenhuma turma cadastrada.')}</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+function openTurmaForm(id){
+  const editing = !!id;
+  const t = editing ? getTurma(id) : null;
+  openModal(`${editing?'Editar':'Nova'} turma`, `
+    <div class="form-grid">
+      <div class="field"><label>Disciplina</label>
+        <select id="f-disc">${DB.disciplinas.map(d=>`<option value="${d.id}" ${t&&t.disciplinaId===d.id?'selected':''}>${d.nome} (${d.codigo})</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Professor responsável</label>
+        <select id="f-prof">${DB.professores.map(p=>`<option value="${p.id}" ${t&&t.professorId===p.id?'selected':''}>${getUsuario(p.usuarioId).nome}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Período letivo</label><input id="f-periodo" value="${t?t.periodo:'2026/1'}"></div>
+      <div class="field"><label>Aulas dadas (até o momento)</label><input id="f-aulas" type="number" min="0" value="${t?t.aulasDadas:0}"></div>
+      <div class="field"><label>Alunos matriculados</label>
+        <div style="max-height:160px; overflow-y:auto; border:1px solid var(--line); border-radius:3px; padding:8px 10px;">
+          ${DB.alunos.map(a=>`
+            <label style="display:flex; align-items:center; gap:8px; padding:5px 0; font-size:13.5px;">
+              <input type="checkbox" class="f-aluno-check" value="${a.id}" ${t&&t.alunoIds.includes(a.id)?'checked':''}>
+              ${getUsuario(a.usuarioId).nome}
+            </label>`).join('')}
+        </div>
+      </div>
+    </div>
+  `, ()=>saveTurma(id));
+}
+function saveTurma(id){
+  const disciplinaId = document.getElementById('f-disc').value;
+  const professorId = document.getElementById('f-prof').value;
+  const periodo = document.getElementById('f-periodo').value.trim();
+  const aulasDadas = Number(document.getElementById('f-aulas').value)||0;
+  const alunoIds = Array.from(document.querySelectorAll('.f-aluno-check:checked')).map(c=>c.value);
+  if(!disciplinaId || !professorId || !periodo){ toast('Preencha disciplina, professor e período.', true); return; }
+  if(id){
+    const t = getTurma(id);
+    t.disciplinaId=disciplinaId; t.professorId=professorId; t.periodo=periodo; t.aulasDadas=aulasDadas; t.alunoIds=alunoIds;
+    toast('Turma atualizada com sucesso.');
+  } else {
+    const newId = uid('t');
+    DB.turmas.push({ id:newId, disciplinaId, professorId, periodo, aulasDadas, alunoIds });
+    DB.notas[newId] = {}; DB.faltas[newId] = {};
+    toast('Turma criada com sucesso.');
+  }
+  saveState(); closeModal(); renderView();
+}
+function deleteTurma(id){
+  if(!confirm('Deseja realmente excluir esta turma? Notas e faltas associadas serão perdidas.')) return;
+  DB.turmas = DB.turmas.filter(x=>x.id!==id);
+  delete DB.notas[id]; delete DB.faltas[id];
+  saveState(); toast('Turma excluída.'); renderView();
+}
+
+/* ================= TURMAS (Professor — somente leitura + atalho) ================= */
+function viewTurmasProfessor(){
+  const prof = currentProfessorRecord();
+  const turmas = DB.turmas.filter(t=>t.professorId===prof.id);
+  if(!turmas.length) return emptyState('Nenhuma turma sob sua responsabilidade.');
+  const rows = turmas.map(t=>{
+    const d = getDisciplina(t.disciplinaId);
+    return `<tr>
+      <td><strong>${d.nome}</strong><div class="cell-muted">${d.codigo}</div></td>
+      <td>${t.periodo}</td>
+      <td>${t.alunoIds.length}</td>
+      <td>${t.aulasDadas}</td>
+      <td><div class="row-actions">
+        <button class="btn btn-sm" onclick="go('notas',{turmaId:'${t.id}'})">Notas</button>
+        <button class="btn btn-sm" onclick="go('frequencia',{turmaId:'${t.id}'})">Frequência</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+  return `<div class="panel"><div class="panel-body table-wrap"><table>
+    <thead><tr><th>Disciplina</th><th>Período</th><th>Alunos</th><th>Aulas dadas</th><th></th></tr></thead>
+    <tbody>${rows}</tbody></table></div></div>`;
+}
+
+/* ================= LANÇAMENTO DE NOTAS / FREQUÊNCIA ================= */
+function viewLancamento(tipo){
+  const prof = currentProfessorRecord();
+  const turmas = DB.turmas.filter(t=>t.professorId===prof.id);
+  if(!turmas.length) return emptyState('Você não possui turmas atribuídas.');
+  const turmaId = VIEW_PARAMS.turmaId && turmas.some(t=>t.id===VIEW_PARAMS.turmaId) ? VIEW_PARAMS.turmaId : turmas[0].id;
+  const turma = getTurma(turmaId);
+  const d = getDisciplina(turma.disciplinaId);
+
+  const seletor = `
+    <div class="toolbar">
+      <select class="search-input" onchange="go('${tipo}',{turmaId:this.value})">
+        ${turmas.map(t=>`<option value="${t.id}" ${t.id===turmaId?'selected':''}>${getDisciplina(t.disciplinaId).nome} — ${t.periodo}</option>`).join('')}
+      </select>
+    </div>`;
+
+  if(tipo==='notas'){
+    const rows = turma.alunoIds.map(alId=>{
+      const notasAluno = (DB.notas[turmaId]||{})[alId] || {};
+      const media = mediaAluno(turmaId, alId);
+      return `<tr>
+        <td>${alunoNome(alId)}</td>
+        ${['N1','N2','N3'].map(n=>`<td><input class="grade-input" type="number" min="0" max="10" step="0.5" value="${notasAluno[n]!==undefined?notasAluno[n]:''}" onchange="updateNota('${turmaId}','${alId}','${n}',this.value)"></td>`).join('')}
+        <td><span class="media-badge">${media!==null?media.toFixed(1):'—'}</span></td>
+        <td><span class="pill pill-${situacaoAluno(turmaId,alId).tone}">${situacaoAluno(turmaId,alId).label}</span></td>
+      </tr>`;
+    }).join('');
+    return `
+      ${seletor}
+      <div class="panel">
+        <div class="panel-head"><h3>${d.nome} <span class="cell-muted">· ${turma.periodo}</span></h3></div>
+        <div class="panel-body table-wrap">
+          <table>
+            <thead><tr><th>Aluno</th><th>N1</th><th>N2</th><th>N3</th><th>Média</th><th>Situação</th></tr></thead>
+            <tbody>${rows || `<tr><td colspan="6">${emptyState('Nenhum aluno matriculado nesta turma.')}</td></tr>`}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  } else {
+    const rows = turma.alunoIds.map(alId=>{
+      const f = (DB.faltas[turmaId]||{})[alId] || 0;
+      const freq = freqAluno(turmaId, alId);
+      return `<tr>
+        <td>${alunoNome(alId)}</td>
+        <td><input class="grade-input" type="number" min="0" max="${turma.aulasDadas}" value="${f}" onchange="updateFalta('${turmaId}','${alId}',this.value)"></td>
+        <td>${freq!==null?freq.toFixed(0)+'%':'—'}</td>
+        <td><span class="pill pill-${situacaoAluno(turmaId,alId).tone}">${situacaoAluno(turmaId,alId).label}</span></td>
+      </tr>`;
+    }).join('');
+    return `
+      ${seletor}
+      <div class="panel">
+        <div class="panel-head">
+          <h3>${d.nome} <span class="cell-muted">· ${turma.periodo}</span></h3>
+          <div style="display:flex; align-items:center; gap:8px; font-size:13px;">
+            Aulas dadas:
+            <input class="grade-input" type="number" min="0" value="${turma.aulasDadas}" onchange="updateAulasDadas('${turmaId}',this.value)">
+          </div>
+        </div>
+        <div class="panel-body table-wrap">
+          <table>
+            <thead><tr><th>Aluno</th><th>Faltas</th><th>Frequência</th><th>Situação</th></tr></thead>
+            <tbody>${rows || `<tr><td colspan="4">${emptyState('Nenhum aluno matriculado nesta turma.')}</td></tr>`}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+}
+function updateNota(turmaId, alunoId, avaliacao, valor){
+  if(!DB.notas[turmaId]) DB.notas[turmaId] = {};
+  if(!DB.notas[turmaId][alunoId]) DB.notas[turmaId][alunoId] = {};
+  const v = valor==='' ? undefined : Math.max(0, Math.min(10, Number(valor)));
+  if(v===undefined) delete DB.notas[turmaId][alunoId][avaliacao];
+  else DB.notas[turmaId][alunoId][avaliacao] = v;
+  saveState(); renderView(); toast('Nota salva.');
+}
+function updateFalta(turmaId, alunoId, valor){
+  if(!DB.faltas[turmaId]) DB.faltas[turmaId] = {};
+  DB.faltas[turmaId][alunoId] = Math.max(0, Number(valor)||0);
+  saveState(); renderView(); toast('Frequência atualizada.');
+}
+function updateAulasDadas(turmaId, valor){
+  getTurma(turmaId).aulasDadas = Math.max(0, Number(valor)||0);
+  saveState(); renderView();
+}
+
+/* ================= MODAL GENÉRICO ================= */
+function openModal(title, bodyHtml, onSave){
+  document.getElementById('modal-content').innerHTML = `
+    <div class="modal-head"><h3>${title}</h3><button class="modal-close" onclick="closeModal()">×</button></div>
+    <div class="modal-body">${bodyHtml}</div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-garnet" id="modal-save-btn">Salvar</button>
+    </div>
+  `;
+  document.getElementById('modal-save-btn').onclick = onSave;
+  document.getElementById('modal-backdrop').classList.add('open');
+}
+function closeModal(){ document.getElementById('modal-backdrop').classList.remove('open'); }
+document.getElementById('modal-backdrop').addEventListener('click', function(e){
+  if(e.target===this) closeModal();
+});
+</script>
+</body>
+</html>
